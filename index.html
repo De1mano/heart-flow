@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7fb">
+<title>Heart Flow</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Georgia,"Times New Roman",serif;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#fff8fb 48%,#f8eff7 100%);color:#a94c79;touch-action:pan-y}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.center{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#heartButton{pointer-events:auto;border:1px solid rgba(190,105,148,.42);background:rgba(255,255,255,.55);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);color:#a94c79;border-radius:999px;width:clamp(112px,28vw,154px);height:clamp(112px,28vw,154px);font:italic 20px Georgia,serif;letter-spacing:.04em;box-shadow:0 10px 40px rgba(170,93,135,.12),inset 0 0 25px rgba(255,255,255,.8);cursor:pointer;transition:transform .35s,background .35s; -webkit-tap-highlight-color:transparent}
+#heartButton:active{transform:scale(.94);background:rgba(255,255,255,.8)}
+.note{position:fixed;pointer-events:none;white-space:nowrap;font:italic clamp(16px,4vw,23px) Georgia,serif;color:var(--ink,#bd668e);text-shadow:0 1px 12px rgba(255,255,255,.8);animation:floatAway 3.6s ease-out forwards;will-change:transform,opacity}
+@keyframes floatAway{0%{opacity:0;transform:translate(-50%,8px) scale(.86)}12%{opacity:.95}75%{opacity:.8}100%{opacity:0;transform:translate(calc(-50% + var(--drift)), -95px) scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.note{animation-duration:1.8s}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main class="center"><button id="heartButton" type="button">нажми ♡</button></main>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),button=document.getElementById('heartButton');
+let w=0,h=0,dpr=1,hearts=[],ripples=[],hue=333,last=0;
+const phrases=['Ты делаешь этот мир теплее','Пусть сегодня будет светло','Улыбнись — тебе идёт','Немного волшебства для тебя ♡'];
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const count=Math.max(22,Math.min(58,Math.round(w*h/15500)));hearts=Array.from({length:count},()=>({x:rand(0,w),y:rand(0,h),s:rand(9,28),vx:rand(-.18,.18),vy:rand(-.24,-.07),phase:rand(0,7),rot:rand(-.22,.22)}))}
+function heartPath(x,y,s,rot,warp){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(1+warp*.13,1-warp*.08);ctx.beginPath();ctx.moveTo(0,s*.34);ctx.bezierCurveTo(-s*.95,-s*.22,-s*.48,-s*.95,0,-s*.48);ctx.bezierCurveTo(s*.48,-s*.95,s*.95,-s*.22,0,s*.34);ctx.restore()}
+function draw(t){const dt=Math.min((t-last)/16.67||1,2);last=t;hue=(hue+.025*dt)%360;ctx.clearRect(0,0,w,h);
+for(const r of ripples){r.r+=2.1*dt;r.life-=.012*dt;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.strokeStyle='hsla('+hue+',48%,62%,'+Math.max(0,r.life)*.28+')';ctx.lineWidth=1.2;ctx.stroke()}
+ripples=ripples.filter(r=>r.life>0);
+for(const p of hearts){p.phase+=.018*dt;p.x+=p.vx*dt+Math.sin(p.phase)*.12*dt;p.y+=p.vy*dt;if(p.y<-45){p.y=h+40;p.x=rand(0,w)}if(p.x<-40)p.x=w+35;if(p.x>w+40)p.x=-35;
+let warp=0;for(const r of ripples){const dist=Math.hypot(p.x-r.x,p.y-r.y);const wave=Math.abs(dist-r.r);if(wave<35)warp+=Math.sin((35-wave)/35*Math.PI)*r.life}
+ctx.save();ctx.globalAlpha=.48;ctx.strokeStyle='hsl('+hue+',52%,61%)';ctx.lineWidth=1.7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x,p.y+p.s*.34);ctx.bezierCurveTo(p.x-p.s*.95,p.y-p.s*.22,p.x-p.s*.48,p.y-p.s*.95,p.x,p.y-p.s*.48);ctx.bezierCurveTo(p.x+p.s*.48,p.y-p.s*.95,p.x+p.s*.95,p.y-p.s*.22,p.x,p.y+p.s*.34);ctx.stroke();ctx.restore()}
+requestAnimationFrame(draw)}
+function ripple(x,y){ripples.push({x,y,r:2,life:1})}
+canvas.addEventListener('pointerdown',e=>ripple(e.clientX,e.clientY),{passive:true});
+button.addEventListener('click',()=>{const rect=button.getBoundingClientRect();const x=rand(24,w-24),y=rand(30,h-30);ripple(x,y);const el=document.createElement('span');el.className='note';el.textContent=phrases[Math.floor(Math.random()*phrases.length)];el.style.left=x+'px';el.style.top=y+'px';el.style.setProperty('--drift',rand(-38,38)+'px');el.style.setProperty('--ink','hsl('+hue+',48%,48%)');document.body.appendChild(el);el.addEventListener('animationend',()=>el.remove(),{once:true})});
+addEventListener('resize',resize);resize();requestAnimationFrame(draw);
+})();
+</script>
+</body></html>
