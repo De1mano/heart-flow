@@ -27,27 +27,15 @@ body{font-family:Georgia,"Times New Roman",serif;background:radial-gradient(elli
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),button=document.getElementById('heartButton');
 let w=0,h=0,dpr=1,hearts=[],ripples=[],hue=333,last=0;
 const phrases=[
-'Ты делаешь этот мир теплее',
-'Пусть сегодня будет светло',
-'Улыбнись — тебе идёт',
-'Немного волшебства для тебя ♡',
-'Люблю тебя',
-'Прекрасного настроения',
-'А&А',
-'моя зёпа',
-'Ты — моё счастье ♡',
-'Обнимаю крепко-крепко',
-'Пусть всё получится',
-'Ты самая чудесная',
-'Улыбайся чаще',
-'Моё любимое чудо',
-'С тобой всё лучше'
+'Ты делаешь этот мир теплее','Пусть сегодня будет светло','Улыбнись — тебе идёт','Немного волшебства для тебя ♡',
+'Люблю тебя','Прекрасного настроения','А&А','моя зёпа','Ты — моё счастье ♡','Обнимаю крепко-крепко',
+'Пусть всё получится','Ты самая чудесная','Улыбайся чаще','Моё любимое чудо','С тобой всё лучше'
 ];
 const rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const count=Math.max(22,Math.min(58,Math.round(w*h/15500)));hearts=Array.from({length:count},()=>({x:rand(0,w),y:rand(0,h),s:rand(9,28),vx:rand(-.18,.18),vy:rand(-.24,-.07),phase:rand(0,7),rot:rand(-.22,.22)}))}
 function draw(t){
 const dt=Math.min((t-last)/16.67||1,2);last=t;
-hue=(hue+.12*dt)%360;
+hue=(hue+.18*dt)%360;
 ctx.clearRect(0,0,w,h);
 for(const r of ripples){r.r+=2.1*dt;r.life-=.012*dt;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.strokeStyle='hsla('+hue+',58%,62%,'+Math.max(0,r.life)*.32+')';ctx.lineWidth=1.2;ctx.stroke()}
 ripples=ripples.filter(r=>r.life>0);
@@ -66,10 +54,13 @@ requestAnimationFrame(draw)
 function ripple(x,y){ripples.push({x,y,r:2,life:1})}
 canvas.addEventListener('pointerdown',e=>ripple(e.clientX,e.clientY),{passive:true});
 button.addEventListener('click',()=>{
-const x=rand(24,Math.max(25,w-24)),y=rand(30,Math.max(31,h-30));ripple(x,y);
 const el=document.createElement('span');el.className='note';el.textContent=phrases[Math.floor(Math.random()*phrases.length)];
-el.style.left=x+'px';el.style.top=y+'px';el.style.setProperty('--drift',rand(-38,38)+'px');
-el.style.setProperty('--ink','hsl('+hue+',58%,45%)');document.body.appendChild(el);
+el.style.setProperty('--drift',rand(-24,24)+'px');el.style.setProperty('--ink','hsl('+hue+',58%,45%)');document.body.appendChild(el);
+const textWidth=el.getBoundingClientRect().width;
+const safeHalf=Math.min(textWidth/2+14,Math.max(0,w/2-8));
+const x=rand(safeHalf,w-safeHalf);
+const y=rand(Math.min(125,h/2),Math.max(Math.min(126,h/2),h-45));
+el.style.left=x+'px';el.style.top=y+'px';ripple(x,y);
 el.addEventListener('animationend',()=>el.remove(),{once:true})
 });
 addEventListener('resize',resize);resize();requestAnimationFrame(draw);
